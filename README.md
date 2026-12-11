@@ -58,9 +58,10 @@ public/station_data_final.json   # sample DWLR station data
 
 UI design based on the Figma file [Groundwater Monitoring App Screens](https://www.figma.com/design/RMMzs2fMwaDOkkrWzTAvBS/Groundwater-Monitoring-App-Screens). Third-party attributions in [`src/Attributions.md`](src/Attributions.md).
 
-## Author
+## Authors
 
-[Tarush Jain](https://github.com/tarush-jain18)
+- [Tarush Jain](https://github.com/tarush-jain18)
+- [Tanishka Singh](https://github.com/Tanscode24)
 
 ## License
 
