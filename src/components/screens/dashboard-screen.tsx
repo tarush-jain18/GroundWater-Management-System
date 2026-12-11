@@ -1,45 +1,59 @@
 import { SummaryCard } from "../summary-card";
 import { StationInfoCard } from "../station-info-card";
 import { ScrollArea } from "../ui/scroll-area";
+import { linearTrend } from "../../lib/stations";
+import { useStations } from "../../lib/useStations";
 
-const mockStations = [
-  { name: "Mumbai Central", code: "MUM001", waterLevel: "12.5m", status: "safe" as const },
-  { name: "Delhi North", code: "DEL002", waterLevel: "8.2m", status: "warning" as const },
-  { name: "Chennai East", code: "CHE003", waterLevel: "5.1m", status: "critical" as const },
-  { name: "Bangalore South", code: "BLR004", waterLevel: "15.8m", status: "safe" as const },
-  { name: "Kolkata West", code: "KOL005", waterLevel: "7.3m", status: "warning" as const },
-  { name: "Hyderabad Central", code: "HYD006", waterLevel: "11.2m", status: "safe" as const },
-];
+const trendLabel = (levels: number[]): string => {
+  const t = linearTrend(levels);
+  if (!t) return "not enough readings";
+  const dir = Math.abs(t.slope) < 1e-3 ? "flat" : t.slope > 0 ? "rising" : "falling";
+  return `${dir} (${t.slope >= 0 ? "+" : ""}${t.slope.toFixed(3)} per reading)`;
+};
 
+/** Overview built from the bundled station file (previously hard-coded mock numbers). */
 export function DashboardScreen() {
+  const { stations, rejected, loading, error } = useStations();
+  const states = new Set(stations.map((s) => s.state)).size;
+  const installed = stations.filter((s) => s.status.toUpperCase() === "INSTALLED").length;
+
   return (
     <div className="min-h-screen bg-background">
       <div className="p-6 space-y-6">
         <h1 className="text-2xl font-semibold">Dashboard</h1>
-        
-        <div className="flex gap-4">
-          <SummaryCard title="Total Stations" value="156" />
-          <SummaryCard title="Critical Alerts" value="12" />
-          <SummaryCard title="Safe Stations" value="132" />
-        </div>
-        
-        <div className="space-y-4">
-          <h2 className="text-xl font-medium">All Stations</h2>
-          
-          <ScrollArea className="h-96">
-            <div className="space-y-3">
-              {mockStations.map((station) => (
-                <StationInfoCard
-                  key={station.code}
-                  name={station.name}
-                  code={station.code}
-                  waterLevel={station.waterLevel}
-                  status={station.status}
-                />
-              ))}
+
+        {loading && <p className="text-sm text-muted-foreground">Loading stations…</p>}
+        {error && <p className="text-sm text-red-600">{error}</p>}
+
+        {!loading && !error && (
+          <>
+            <div className="flex gap-4">
+              <SummaryCard title="Stations" value={stations.length} />
+              <SummaryCard title="States" value={states} />
+              <SummaryCard title="Installed" value={installed} />
             </div>
-          </ScrollArea>
-        </div>
+            {rejected.length > 0 && (
+              <p className="text-sm text-yellow-700">{rejected.length} invalid station records were skipped.</p>
+            )}
+
+            <div className="space-y-4">
+              <h2 className="text-xl font-medium">All Stations</h2>
+              <ScrollArea className="h-96">
+                <div className="space-y-3">
+                  {stations.map((s) => (
+                    <StationInfoCard
+                      key={s.id}
+                      name={s.name}
+                      code={`${s.district}, ${s.state}`}
+                      waterLevel={`${s.levels.at(-1)!.toFixed(2)} (latest reading)`}
+                      detail={`Trend: ${trendLabel(s.levels)}`}
+                    />
+                  ))}
+                </div>
+              </ScrollArea>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
